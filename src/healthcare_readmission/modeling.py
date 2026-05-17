@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
 from healthcare_readmission.features import FeatureSpec, build_preprocessor, split_xy
 from healthcare_readmission.validation import TemporalSplit
+
+if TYPE_CHECKING:
+    from sklearn.calibration import CalibratedClassifierCV
 
 
 @dataclass(frozen=True)
@@ -30,7 +34,7 @@ def build_model(spec: FeatureSpec):
     )
 
 
-def fit_calibrated_model(split: TemporalSplit, spec: FeatureSpec):
+def fit_calibrated_model(split: TemporalSplit, spec: FeatureSpec) -> CalibratedClassifierCV:
     from sklearn.calibration import CalibratedClassifierCV
 
     base_model = build_model(spec)
@@ -43,7 +47,9 @@ def fit_calibrated_model(split: TemporalSplit, spec: FeatureSpec):
     return calibrated
 
 
-def predict_frame(model: CalibratedClassifierCV, df: pd.DataFrame, spec: FeatureSpec) -> pd.DataFrame:
+def predict_frame(
+    model: CalibratedClassifierCV, df: pd.DataFrame, spec: FeatureSpec
+) -> pd.DataFrame:
     x, y = split_xy(df, spec)
     probabilities = model.predict_proba(x)[:, 1]
     output = df[["subject_id", "hadm_id", "admit_time", "discharge_time"]].copy()
